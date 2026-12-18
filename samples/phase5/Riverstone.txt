@@ -1,0 +1,7 @@
+Fictional internship offer · Riverstone Data
+Role: Data Engineering Intern
+City: Vadodara
+Monthly stipend: INR 18,000
+Duration: six months
+Skills: SQL, Python and Airflow
+Application deadline: 10 January 2027

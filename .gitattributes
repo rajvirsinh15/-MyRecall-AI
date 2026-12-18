@@ -1,0 +1,6 @@
+deployment/*.sh text eol=lf
+deployment/Caddyfile text eol=lf
+*.onnx binary
+*.wasm binary
+*.gz binary
+*.png binary

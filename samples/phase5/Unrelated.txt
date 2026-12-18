@@ -1,0 +1,3 @@
+Fictional event sponsorship. The one-off sponsor payment is INR 95,000.
+Marker for source isolation testing: ORANGE-731.
+This sponsorship is unrelated to internships.
