@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#12665b" />
+    <title>MyRecall AI</title>
+    <link rel="apple-touch-icon" href="/192.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="192.png" />
+    <link rel="stylesheet" href="style.css?v=750" />
+  </head>
+  <body>
+    <aside id="side">
+      <div class="brand">
+        <img src="192.png" width="35" alt="" />MyRecall AI <small>AI</small>
+      </div>
+      <button class="primary" id="new">＋ &nbsp; New chat</button>
+      <button id="search-all" title="Search workspace">
+        Search <kbd>Ctrl K</kbd>
+      </button>
+      <nav></nav>
+      <div class="bottom">
+        <button id="device">Phone &amp; morning alerts</button>
+        <button id="temp">◌ &nbsp; Temporary chat</button
+        ><button id="settings">⚙ &nbsp; Settings & backup</button>
+        <div class="profile">
+          <b>M</b>
+          <div>MyRecall<small>Personal workspace</small></div>
+        </div>
+      </div>
+    </aside>
+    <main>
+      <header>
+        <button id="menu" aria-label="Toggle menu">☰</button
+        ><strong id="section"></strong
+        ><button id="theme" aria-label="Change theme"></button
+        ><button id="status"></button>
+      </header>
+      <article></article>
+    </main>
+    <div id="dock" role="navigation" aria-label="Quick navigation"></div>
+    <dialog>
+      <form id="editor">
+        <div class="row">
+          <h2 id="title"></h2>
+          <button type="button" id="close" aria-label="Close">✕</button>
+        </div>
+        <div id="body"></div>
+      </form>
+    </dialog>
+    <output role="status"></output
+    ><input
+      type="file"
+      id="file"
+      hidden
+      accept=".txt,.md,.csv,.pdf,.docx,.pptx,.xlsx,.jpg,.jpeg,.png,.webp,.webm,.mp3,.wav,.m4a"
+    />
+    <script src="ocr/tesseract.min.js"></script>
+    <script type="module" src="js/app.js?v=750"></script>
+  </body>
+</html>

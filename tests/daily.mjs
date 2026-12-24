@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {draft,details} from "../web/js/daily.js";
+const date = new Date(2026,11,31,23,50);
+const parse = s => draft("Remind me "+s,date);
+assert.equal(parse("to call Mom tomorrow at 7 PM").text,"call Mom");
+assert.equal(parse("tomorrow at 7 PM to call Mom").clock,"19:00");
+assert.equal(parse("in 15 minutes to pay rent").clock,"00:05");
+assert.equal(parse("in 15 minutes to pay rent").due,"2027-01-01");
+assert.equal(parse("to sleep at 12 am").clock,"00:00");
+assert.equal(parse("to have lunch at 12 pm").clock,"12:00");
+assert.equal(parse("to study at 18:45").clock,"18:45");
+for (const text of ["to call Sam","to leave today at 5 pm","to leave at 9","every day at 10 am to walk","on Monday at 10 am to study"]) assert.equal(parse(text).due,"");
+assert.equal(draft("What is on my list?"),null);
+assert.match(details(parse("in 10 minutes to study"),+date).body,/Due in 10 min/);
+console.log("Reminder tests passed");

@@ -1,0 +1,19 @@
+name: myrecall
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: myrecall
+      POSTGRES_USER: myrecall
+      POSTGRES_PASSWORD: ${RECALL_DB_PASSWORD:?Start with python accounts.py}
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - myrecall-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U myrecall -d myrecall"]
+      interval: 3s
+      timeout: 4s
+      retries: 30
+volumes:
+  myrecall-data:

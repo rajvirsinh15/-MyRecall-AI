@@ -1,0 +1,10 @@
+#!/bin/sh
+(
+set -eu
+psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<'SQL'
+\getenv pwd RECALL_APP_PASSWORD
+CREATE EXTENSION IF NOT EXISTS vector;
+CREATE ROLE recall_app LOGIN PASSWORD :'pwd' NOSUPERUSER NOCREATEDB NOCREATEROLE;
+GRANT USAGE, CREATE ON SCHEMA public TO recall_app;
+SQL
+)

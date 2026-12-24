@@ -1,0 +1,269 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f4f7f4;
+  color: #142e2a;
+  font:
+    15px/1.55 "Segoe UI",
+    sans-serif;
+}
+button,
+input {
+  font: inherit;
+}
+button,
+a {
+  cursor: pointer;
+  color: #106659;
+  font-weight: 600;
+  text-decoration: none;
+}
+button {
+  border: none;
+  background: transparent;
+  padding: 8px 0;
+}
+button:hover,
+a:hover {
+  text-decoration: underline;
+}
+button:disabled {
+  opacity: 0.5;
+}
+#portal {
+  max-width: 1180px;
+  margin: auto;
+  padding: 4vw 24px;
+}
+.split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: white;
+  overflow: hidden;
+  border-radius: 26px;
+  border: 1px solid #dce5df;
+  box-shadow: 0 12px 54px #113f3510;
+  min-height: 680px;
+}
+.scene {
+  background:
+    linear-gradient(#113e38 0%, #113e38eb 33%, #113e381a 80%),
+    url(/horizon.svg) right bottom/auto 65% no-repeat,
+    #113e38;
+  color: white;
+  padding: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+}
+.logo {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 23px;
+  letter-spacing: -0.8px;
+  font-weight: 700;
+}
+.logo img {
+  width: 39px;
+  border-radius: 11px;
+}
+h1,
+h2,
+p {
+  margin: 0 0 15px;
+}
+h1 {
+  font: normal 44px/1.12 Georgia;
+  letter-spacing: -1.3px;
+}
+.scene h1 {
+  font-size: clamp(40px, 4.5vw, 70px);
+  margin: 88px 0 18px;
+}
+.scene p {
+  max-width: 320px;
+  font-size: 17px;
+  color: #def3e7;
+}
+.entry {
+  padding: 48px clamp(25px, 5vw, 80px);
+  align-self: center;
+}
+.eyebrow {
+  font-size: 11px;
+  letter-spacing: 2px;
+  font-weight: bold;
+  color: #106659;
+  margin-bottom: 16px;
+}
+label {
+  display: block;
+  font-weight: 600;
+  margin: 16px 0 5px;
+}
+input:not([type="checkbox"]) {
+  border: 1px solid #cddad3;
+  border-radius: 10px;
+  width: 100%;
+  padding: 13px;
+  background: #fbfcfa;
+}
+input:focus {
+  outline: 2px solid #18866c;
+}
+input[type="checkbox"] {
+  accent-color: #106659;
+}
+small,
+.muted,
+time {
+  color: #59736c;
+}
+.primary {
+  display: block;
+  width: 100%;
+  background: #106659;
+  color: white;
+  padding: 14px;
+  border-radius: 11px;
+  margin: 18px 0 10px;
+}
+.primary:hover {
+  background: #094c41;
+  text-decoration: none;
+}
+.line,
+header,
+.nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.nav {
+  font-size: 14px;
+  margin-bottom: 16px;
+}
+.entry > a {
+  display: block;
+  margin-top: 25px;
+  padding-top: 18px;
+  border-top: 1px solid #e2ebe5;
+  color: #506b64;
+  font-size: 13px;
+}
+#message {
+  color: #ad3622;
+  overflow-wrap: anywhere;
+}
+.stats,
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin: 24px 0;
+}
+.grid {
+  grid-template-columns: 1.4fr 1fr;
+  align-items: start;
+}
+.panel {
+  background: white;
+  padding: 24px;
+  border: 1px solid #dce5df;
+  border-radius: 18px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.stats strong {
+  display: block;
+  font-size: 32px;
+}
+.panel h2 {
+  font-size: 19px;
+}
+.line {
+  border-top: 1px solid #e1ebe5;
+  padding: 12px 0;
+}
+.line span {
+  flex: 1;
+  min-width: 80px;
+}
+.line button,
+header button {
+  background: #e0eee8;
+  padding: 8px 14px;
+  border-radius: 9px;
+}
+.line button.stop {
+  color: #a62d20;
+  background: #fff0ec;
+}
+.log {
+  max-height: 410px;
+  overflow: auto;
+}
+.log time {
+  font-size: 12px;
+}
+header {
+  margin-bottom: 45px;
+}
+@media (max-width: 780px) {
+  .split,
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .stats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .scene {
+    padding: 22px;
+    background-size:
+      auto,
+      auto 150%;
+    min-height: 96px;
+  }
+  .scene h1,
+  .scene p {
+    display: none;
+  }
+  #portal {
+    padding: 16px 12px;
+  }
+  .entry {
+    padding: 30px 20px;
+  }
+  .panel {
+    padding: 16px;
+  }
+  h1 {
+    font-size: 35px;
+  }
+  .split {
+    min-height: 0;
+  }
+}
+#recipient {
+  overflow-wrap: anywhere;
+}
+#code {
+  font-variant-numeric: tabular-nums;
+}
+.notice {
+  padding: 14px;
+  background: #edf5ef;
+  border-radius: 12px;
+}
+#legacy {
+  color: #49665e;
+  font-size: 13px;
+}
+#message {
+  margin: 10px 0;
+}

@@ -1,0 +1,65 @@
+name: myrecall6
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: myrecall
+      POSTGRES_PASSWORD: ${RECALL_POSTGRES_PASSWORD:?use deploy.py}
+      RECALL_APP_PASSWORD: ${RECALL_APP_PASSWORD:?use deploy.py}
+    volumes:
+      - data:/var/lib/postgresql/data
+      - ./deployment/init.sh:/docker-entrypoint-initdb.d/10-init.sh:ro
+    networks: [database]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U postgres -d myrecall -h 127.0.0.1"]
+      interval: 5s
+      retries: 25
+      timeout: 4s
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      MYRECALL_MANAGED: "1"
+      MYRECALL_ORIGIN: ${MYRECALL_ORIGIN:?use deploy.py}
+      MYRECALL_INVITES: ${MYRECALL_INVITES:?use deploy.py}
+      MYRECALL_SMTP_HOST: ${MYRECALL_SMTP_HOST:?use deploy.py}
+      MYRECALL_SMTP_USER: ${MYRECALL_SMTP_USER:?use deploy.py}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:?use deploy.py}
+      RECALL_APP_PASSWORD: ${RECALL_APP_PASSWORD:?use deploy.py}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+    networks: [database,frontend]
+    read_only: true
+    tmpfs: ["/tmp:size=64m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD","python","-c","import os,urllib.request as u; o=os.environ['MYRECALL_ORIGIN']; u.urlopen(u.Request('http://127.0.0.1:8000/healthz',headers={'Host':o.split('//')[1],'X-Forwarded-Proto':'https'}),timeout=4)"]
+      interval: 10s
+      timeout: 6s
+      retries: 12
+  gateway:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    networks: [frontend]
+    environment:
+      SITE_ADDRESS: ${MYRECALL_ORIGIN:?use deploy.py}
+    volumes:
+      - ./deployment/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - config:/config
+volumes:
+  data:
+  certificates:
+  config:
+networks:
+  database:
+    internal: true
+  frontend:

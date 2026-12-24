@@ -1,0 +1,32 @@
+MyRecall AI 7.0
+
+Read DAILY.md first for phone alerts, upgrade steps and invite-only sharing.
+
+Already using MyRecall on this laptop?
+Keep your original folder, private/postgres.key and Docker volume together.
+Use your existing folder to launch the working app. This ZIP is a clean
+source package. It contains no personal database or login credentials.
+To back up account data separately while the database is running, use
+python deploy.py laptop-backup from your original Phase 6 folder.
+For browser-only records, use Settings & backup > Export JSON.
+Protect backups and keep them separate from any shared copy.
+
+Fresh Windows installation
+1. Install Python 3.11 or 3.12 and Docker Desktop with Linux containers.
+2. Extract the ZIP. Open PowerShell in MyRecall-AI beside accounts.py.
+3. Start Docker Desktop and wait until the engine is ready.
+4. Run python accounts.py --gmail
+   Allow internet access for first-run dependencies. Enter the sender email
+   and a dedicated Gmail app password at the prompts. Keep secrets private.
+   Enter your Groq key at its prompt or skip it for local answers.
+5. Open http://127.0.0.1:8765/login and create your account.
+   Admin sign-in uses a separate password at /admin/login.
+6. Keep the terminal running. Stop with Ctrl+C.
+
+Quick local demo without accounts
+Run python run.py instead of accounts.py. This mode uses browser storage.
+Only run one launcher at a time.
+
+See README.md for setup, docs/notifications.md for reminders,
+samples/phase5/TEST-CASES.md for fictional examples and DEPLOY.md for
+the separate hosted pilot. The hosted project starts with an empty database.
