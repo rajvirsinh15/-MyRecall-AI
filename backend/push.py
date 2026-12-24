@@ -152,7 +152,7 @@ def loop():
             tick()
         except Exception:
             print("Push scheduler unavailable. Retrying.",flush=True)
-        time.sleep(10)
+        time.sleep(30)
 
 def start():
     threading.Thread(target=loop,daemon=True).start()

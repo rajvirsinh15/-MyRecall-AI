@@ -49,6 +49,9 @@ def send_code(form: CodeRequest):
         with a.engine.connect() as db:
             if not db.scalar(text("SELECT 1 FROM members WHERE email=:e"), {"e":email}):
                 return {"ok":True}
+    if runtime.public:
+        from . import beta
+        beta.email_code(email, a.client_address.get())
     mail_codes.send(email, form.purpose)
     return {"ok": True}
 

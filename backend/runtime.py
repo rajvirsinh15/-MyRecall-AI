@@ -15,7 +15,11 @@ if managed and origin != "http://127.0.0.1:8787":
         raise RuntimeError("Set the exact HTTPS origin, without path or trailing slash.")
 
 
+public = managed and secure and os.getenv("MYRECALL_SIGNUP","invite")=="public"
+
 def invited(address):
+    if public:
+        return bool(address and address.strip())
     if not managed:
         return True
     allowed = {x.strip().lower() for x in os.environ.get("MYRECALL_INVITES","").split(",")}

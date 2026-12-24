@@ -1,40 +1,53 @@
-"""Managed single-worker entry point behind the deployment proxy."""
-import getpass
+"""Render single-process entry point. Only use a dedicated Neon database."""
 import os
-import sys
-import warnings
+import uvicorn
+from sqlalchemy import make_url, text
 
 os.environ["MYRECALL_MANAGED"] = "1"
-import uvicorn
-from sqlalchemy import URL
-from backend import accounts, security, mail_codes, groq, reminders
+os.environ["MYRECALL_ORIGIN"] = os.environ["RENDER_EXTERNAL_URL"].rstrip("/")
+from backend import accounts, mail_codes, groq, reminders, runtime
 from backend.api import app
 
 
+def database_url(raw):
+    try:
+        url = make_url(raw.strip())
+        if (url.drivername != "postgresql" or not url.host or
+                not url.host.endswith(".neon.tech") or "-pooler." in url.host or
+                not url.password or not url.username or not url.database):
+            raise ValueError()
+        return url.set(drivername="postgresql+psycopg", query={
+            "sslmode":"verify-full", "sslrootcert":"/etc/ssl/certs/ca-certificates.crt",
+            "channel_binding":"require", "connect_timeout":"15"})
+    except Exception:
+        raise SystemExit("Check DATABASE_URL. Use the direct Neon PostgreSQL URI.") from None
+
+
 def configure():
-    accounts.configure(URL.create(
-        "postgresql+psycopg", username="recall_app", database="myrecall",
-        password=os.environ["RECALL_APP_PASSWORD"], host="db", port=5432,
-    ))
-    groq.KEY = os.getenv("GROQ_API_KEY","")
-    mail_codes.password = os.environ["SMTP_PASSWORD"]
-    mail_codes.enabled = bool(mail_codes.password and mail_codes.sender and mail_codes.server)
-    if not mail_codes.enabled:
-        sys.exit("Configure SMTP for account verification.")
+    if not runtime.secure:
+        raise SystemExit("HTTPS required.")
+    mail_codes.sender = os.environ["MAIL_FROM"].strip()
+    mail_codes.api_key = os.environ["BREVO_API_KEY"].strip()
+    if "@" not in mail_codes.sender or not mail_codes.api_key:
+        raise SystemExit("Set a verified sender and Brevo API key.")
+    mail_codes.enabled = True
+    groq.KEY = os.getenv("GROQ_API_KEY", "").strip()
+    url = database_url(os.environ["DATABASE_URL"])
+    try:
+        accounts.configure(url)
+        with accounts.engine.begin() as conn:
+            if not conn.scalar(text("SELECT count(*) FROM operator_login")):
+                password = os.getenv("ADMIN_BOOTSTRAP_PASSWORD","")
+                if not 20 <= len(password) <= 256:
+                    raise SystemExit("Set ADMIN_BOOTSTRAP_PASSWORD for the first launch.")
+                conn.execute(text("INSERT INTO operator_login VALUES (1,:hash) ON CONFLICT DO NOTHING"),
+                             {"hash":accounts.hasher.hash(password)})
+    except Exception as exc:
+        raise SystemExit("Database setup failed. Check Neon access and migrations. "+type(exc).__name__) from None
 
 
 if __name__ == "__main__":
     configure()
-    if "--admin" in sys.argv:
-        if not sys.stdin.isatty():
-            sys.exit("Use an interactive terminal.")
-        warnings.simplefilter("error", getpass.GetPassWarning)
-        password = getpass.getpass("New admin password (hidden): ")
-        if not 12 <= len(password) <= 256 or password != getpass.getpass("Confirm: "):
-            sys.exit("Passwords must match and contain 12 to 256 characters.")
-        security.install_operator(password)
-        print("Admin password updated. Previous admin sessions are invalid.")
-    else:
-        reminders.start()
-        uvicorn.run(app, host="0.0.0.0", port=8000, access_log=False,
-                    proxy_headers=False, limit_concurrency=64)
+    reminders.start()
+    uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT","10000")),
+                access_log=False, proxy_headers=False, limit_concurrency=8)

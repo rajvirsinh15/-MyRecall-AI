@@ -39,6 +39,8 @@ async def invalid(request, exc):
 
 @app.middleware("http")
 async def protect(request, call_next):
+    if request.method == "GET" and request.url.path == "/livez":
+        return JSONResponse({"status":"ok"})
     headers = request.headers
     if headers.get("host") != runtime.host:
         return JSONResponse({"error": "Unexpected host"}, 403)
@@ -51,7 +53,7 @@ async def protect(request, call_next):
         if not size.isdigit() or int(size) > 64000000:
             return JSONResponse({"error": "Request exceeds 64 MB."}, 413)
     if runtime.managed:
-        accounts.client_address.set(headers.get("x-real-ip", "unknown"))
+        accounts.client_address.set(headers.get("x-forwarded-for","").split(",")[-1].strip() or "unknown")
     response = await call_next(request)
     path = request.url.path
     if path in ("/api/login", "/api/admin/login", "/api/register", "/api/reset") and request.method=="POST":
@@ -91,7 +93,7 @@ def health():
 @app.get("/config")
 def config():
     return dict(
-        accounts=True, managed=runtime.managed, mail=mail_codes.enabled, connected=bool(groq.KEY), verified_model=groq.selected_model
+        accounts=True, managed=runtime.managed, publicSignup=runtime.public, mail=mail_codes.enabled, connected=bool(groq.KEY), verified_model=groq.selected_model
     )
 
 
@@ -130,6 +132,9 @@ def dispatch(path, data):
 
 @app.post("/{operation}")
 async def service(operation: str, request: Request, user=Depends(accounts.member)):
+    if runtime.public and operation in ("chat","ask","audio","image","expand","check"):
+        from . import beta
+        beta.model(user.id)
     data = await request.body()
     if len(data) > 12000000:
         return {"error": "File too large."}

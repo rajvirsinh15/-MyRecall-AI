@@ -1,3 +1,4 @@
+let publicSignup = false;
 const $ = (s) => document.querySelector(s),
   root = $("#portal"),
   admin = location.pathname.startsWith("/admin");
@@ -44,7 +45,7 @@ function login(mode, mail, address = "", ticket = "") {
         legacy:
           "For older accounts without a verified email. After signing in, link your email under Settings & backup → Notifications.",
         register:
-          "Enter your email to receive a verification code. Hosted signups require an invitation.",
+          publicSignup ? "Anyone can join this beta with a verified email. Use test data only. The server operator can read saved content. Cloud chat shares selected context with Groq." : "Enter your email to receive a verification code. Private sites require an invitation.",
         verify:
           "Enter the 8-digit code sent to your email. It expires in 10 minutes.",
         profile:
@@ -357,6 +358,7 @@ try {
   const config = await fetch("/config", { cache: "no-store" }).then((r) =>
     r.json(),
   );
+  publicSignup = config.publicSignup === true;
   if (!config.accounts)
     root.textContent = "Start python accounts.py to sign in.";
   else if (location.pathname === "/admin") await dashboard();

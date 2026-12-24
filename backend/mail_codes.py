@@ -9,15 +9,29 @@ server = os.getenv("MYRECALL_SMTP_HOST", "")
 sender = os.getenv("MYRECALL_SMTP_USER", "")
 password = ""
 enabled = False
+api_key = ""
 
 
 def deliver(msg):
     try:
+        if api_key:
+            import json, urllib.request
+            from .groq import transport
+            data = {"sender":{"name":"MyRecall AI","email":sender},
+                    "to":[{"email":str(msg["To"])}],"subject":str(msg["Subject"]),
+                    "textContent":msg.get_body(("plain",)).get_content(),
+                    "htmlContent":msg.get_body(("html",)).get_content()}
+            req = urllib.request.Request("https://api.brevo.com/v3/smtp/email",
+                data=json.dumps(data).encode(), headers={"api-key":api_key,"Content-Type":"application/json"})
+            with transport.open(req, timeout=12) as response:
+                if response.status != 201:
+                    raise ValueError()
+            return
         with smtplib.SMTP_SSL(server, 465, context=ssl.create_default_context(), timeout=12) as client:
             client.login(sender, password)
             client.send_message(msg)
     except Exception:
-        raise HTTPException(503, "Email unavailable. Check SMTP settings.")
+        raise HTTPException(503, "Email unavailable. Check email settings.")
 
 
 def send(address, purpose):
@@ -37,7 +51,7 @@ def send(address, purpose):
     except HTTPException:
         with lock:
             codes.pop(key, None)
-        raise HTTPException(503, "Email unavailable. Check SMTP settings.")
+        raise HTTPException(503, "Email unavailable. Check email settings.")
 
 
 def verify(address, purpose, value):

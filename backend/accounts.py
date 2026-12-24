@@ -14,7 +14,16 @@ from alembic import command
 from . import mail_codes, runtime
 
 router = APIRouter(prefix="/api")
-hasher = PasswordHasher()
+class LimitedHasher(PasswordHasher):
+    gate = threading.Semaphore(2)
+    def hash(self, *args, **kwargs):
+        with self.gate:
+            return super().hash(*args, **kwargs)
+    def verify(self, *args, **kwargs):
+        with self.gate:
+            return super().verify(*args, **kwargs)
+
+hasher = LimitedHasher()
 dummy = hasher.hash(secrets.token_hex(24))
 from contextvars import ContextVar
 attempts = []
@@ -260,6 +269,12 @@ def change(batch: Changes, user=Depends(member)):
             )
             from . import reminders
             reminders.sync(conn,user.id,entry_id,item)
+        if runtime.public and batch.upsert:
+            usage=conn.execute(text("""SELECT count(*), coalesce(sum(octet_length(payload::text)),0),
+                 count(*) FILTER (WHERE payload->>'kind'='Task' AND payload->>'done' IS DISTINCT FROM 'true'
+                 AND payload->>'emailAlert'='true') FROM entries WHERE owner=:owner"""),dict(owner=user.id)).one()
+            if usage[0]>2000 or usage[1]>32*1024*1024 or usage[2]>12:
+                raise HTTPException(413,"Beta account limit: 32 MiB, 2,000 entries or 12 open email reminders. Remove items or disable email alerts.")
     return {"revision": rev}
 
 

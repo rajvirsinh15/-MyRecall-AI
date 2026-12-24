@@ -125,6 +125,9 @@ def link(form: Link, user=Depends(accounts.member)):
             except IntegrityError:
                 raise HTTPException(400,"This address is already registered.")
             return {"linked":True}
+    if runtime.public:
+        from . import beta
+        beta.email_code(address, accounts.client_address.get())
     mail_codes.send(address,purpose)
     return {"linked":False}
 
@@ -215,7 +218,7 @@ def loop(channel):
                 continue
         except Exception:
             print("Reminder queue unavailable. Retrying.",flush=True)
-        time.sleep(3)
+        time.sleep(30)
 
 
 def start():
