@@ -46,7 +46,24 @@ export function parseMessage(q,now=new Date(),partial=null) {
   if(/\b(today|tomorrow)\b/i.test(s)) prior=prior.replace(/\b(today|tomorrow)\b/gi,"");
   if(/\d/.test(s)) prior=prior.replace(/\bat +\d{1,2}\s*$/i,"");
   const raw=[prior,s].filter(Boolean).join(" ").trim();
-  const task=draft("Remind me "+raw,now);
+  const weekday=raw.match(/\b(?:(every|on|next) +)?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/i);
+  const exact=raw.match(/\b(?:on +)?(\d{4}-\d{2}-\d{2})\b/);
+  const explicit=weekday||exact;
+  const task=draft("Remind me "+(explicit?raw.replace(explicit[0]," "):raw),now);
+  if(explicit){
+    if(weekday?.[1]?.toLowerCase()==="every")repeat="weekly";
+    let when=new Date(now);
+    if(weekday){
+      const index="sunday monday tuesday wednesday thursday friday saturday".split(" ").indexOf(weekday[2].toLowerCase());
+      let delta=(index-now.getDay()+7)%7;
+      if(!delta && (weekday[1]?.toLowerCase()==="next" || task.due>localDay(now)))delta=7;
+      when.setDate(when.getDate()+delta);
+    }else when=new Date(exact[1]+"T12:00");
+    const day=localDay(when);
+    if(!task.clock || !Number.isFinite(+when) || (exact && day!==exact[1]) ||
+       new Date(day+"T"+task.clock)<=now || /\b(?:today|tomorrow|in +\d+)\b/i.test(raw) || (weekday && exact))task.due="";
+    else task.due=day;
+  }
   task.text=task.text.replace(/^(?:to|for|at)$/i,"").replace(/\s+(?:का|की|के लिए|માટે)$/,"").trim();
   if(!task.due) task.text=task.text.replace(/\b(today|tomorrow|at)\b/gi,"").trim();
   const prompts={

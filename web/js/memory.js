@@ -2,6 +2,11 @@
 import {localDay,localClock} from "./daily.js";
 import {occurrence} from "./assistant.js";
 const fields=[
+  ["Preferred language","preferred language|language preference","my preferred language is|i prefer speaking"],
+  ["Study goal","study goal|learning goal","my (?:study|learning) goal is"],
+  ["Current project","current project|main project","my (?:current|main) project is|i am working on"],
+  ["Preferred work hours","preferred work hours|working hours","my (?:preferred work|working) hours are"],
+  ["Time zone","time zone|timezone","my time ?zone is"],
   ["Name","name","my name is"],
   ["Home city","home city|current city|city","i (?:now )?live in|my (?:current |home )?city is"],
   ["Preferred city","preferred city|preferred work location","my preferred (?:city|work location) is"],

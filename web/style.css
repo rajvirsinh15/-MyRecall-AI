@@ -1483,3 +1483,32 @@ progress::-moz-progress-bar{background:var(--green)}
 .plan-row [data-do=done] path{transition:opacity .12s}
 .file-focus .prompts,#clarify~.prompts{display:none}
 @media(max-width:390px){#task-alerts .alert-group button{padding:8px 3px;font-size:12px}}
+
+/* Calendar and event sharing */
+dialog:has(#schedule-view){width:min(540px,95vw);max-height:90dvh;overflow:auto}
+#schedule-view{display:grid;gap:12px}
+.cal-head,.cal-tabs{display:flex;align-items:center;justify-content:space-between}
+.cal-tabs{padding:3px;background:var(--wash);border-radius:14px}
+#schedule-view button{justify-content:center;margin:0;border:0;min-height:36px;padding:6px 11px;font-size:14px;border-radius:11px}
+#schedule-view button:hover{background:var(--wash);color:var(--green)}
+#schedule-view button[aria-pressed=true],#schedule-view button[aria-pressed=true]:hover{background:var(--green);color:var(--surface)}
+#schedule-view .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:4px;border-block:1px solid var(--line);padding:10px 0}
+#schedule-view small{font-size:12px;color:var(--muted);display:block;line-height:1.5;margin:0}
+#schedule-view .cal-grid button{position:relative;min-height:40px;min-width:0;padding:5px 0 9px;background:transparent}
+.cal-grid .other{opacity:.57}
+.cal-grid [aria-current=date]{outline:1px solid var(--green);outline-offset:-2px;font-weight:700}
+.cal-grid .has-tasks:after{content:"";position:absolute;bottom:4px;left:calc(50% - 2px);border-radius:100%;width:5px;height:5px;background:currentColor}
+.cal-line{display:grid;grid-template-columns:auto 1fr auto;align-items:center;border-top:1px solid var(--line);padding-top:6px}
+#schedule-view .cal-task{display:block;text-align:left;overflow-wrap:anywhere;min-width:0}
+.cal-line span{color:var(--green);font-variant-numeric:tabular-nums;font-weight:600;font-size:13px}
+.cal-empty{padding:14px;background:var(--wash);text-align:center;border-radius:12px}
+.gcal{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;padding:14px;margin:12px 0;background:var(--wash);border-radius:14px}
+.gcal small{grid-column:1/-1;line-height:1.45}
+.gcal small:empty{display:none}
+.gcal label{margin:0;font-size:13px}
+.gcal select{display:block;width:100%}
+#google-event{color:var(--green);background:var(--surface);border:1px solid var(--line);min-height:44px;justify-content:center;font-weight:600}
+.overlap-note:not([hidden]){display:block;padding:10px;border-left:3px solid #cf923f;overflow-wrap:anywhere}
+@media(max-width:740px){.shortcuts #todo{grid-column:1/-1}.gcal{grid-template-columns:1fr}.cal-grid{gap:2px}#schedule-view button{padding:5px 8px}}
+#schedule-view .cal-grid button[aria-pressed=true]{background:var(--green);color:var(--surface)}
+#schedule-view .cal-grid button:not([aria-pressed=true]):hover{background:var(--wash)}

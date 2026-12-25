@@ -1,3 +1,8 @@
+import {calendarView,googleButton} from "./calendar.js";
+import {calendarIntent,eventDraft} from "./intent.js";
+function openCalendar(mode="month",date=new Date()){
+  calendarView(notes(),modal,edit,mode,date);
+}
 import {agenda,chatName,inbox} from "./planner.js";
 let refreshBell=()=>{},agendaTab="next";
 import {groups,duplicates,factChange as conflict,recall,propose,reference,prepare,key} from "./memory.js";
@@ -9,7 +14,7 @@ import { chooseFiles, passages } from "./focus.js";
 let scopeIds = [];
 import { notifications } from "./notifications.js";
 import { securityPanel } from "./security.js";
-import { taskFields, schedule, watchTasks } from "./reminders.js?v=860";
+import { taskFields, schedule, watchTasks } from "./reminders.js?v=900";
 import { setupProfile, dashboard, timeline, finder } from "./views.js";
 import { api, account, signIn, saveAccount, browserItems } from "./workspace.js";
 import { formatReply } from "./replies.js";
@@ -131,7 +136,7 @@ let ready = false;
 function initialize() {
   if (ready) return;
   ready = true;
-  $(".brand small").textContent = "8.6";
+  $(".brand small").textContent = "9.0";
   refreshBell=inbox(account?.owner||"browser",notes,{modal,edit,settings:()=>pushSettings(modal,toast)});
   let lastMinute=Math.floor(Date.now()/60000);
   function tick(){
@@ -227,8 +232,26 @@ function memoryCenter(){
   const dup=copies.map(group=>'<section class="fact-block"><h3>Possible duplicates</h3>'+group.map(m=>row(m,m.text.slice(0,130))).join("")+'</section>').join("");
   modal("Memory centre",'<p>Personal details found in your saved notes. Open a source to edit it or restore a previous version.</p>'+
     '<div class="memory-count">'+entries.length+' details · '+entries.filter(g=>g.conflict).length+' conflicts · '+copies.length+' duplicate groups</div>'+
+    (sources.length?'<input id="filter-memories" type="search" placeholder="Search your saved details" aria-label="Search your saved details"><small id="matched-facts" aria-live="polite"></small>':'')+
     (facts+dup||'<p>Try saving “My target company is NielsenIQ.” Your details will appear here.</p>')+
     '<button type="button" class="primary" id="add-detail">Add a memory</button>');
+  const search=$("#filter-memories");
+  if(search)search.oninput=()=>{
+    const term=search.value.trim().toLowerCase();
+    let count=0;
+    for(const block of panel.querySelectorAll(".fact-block")){
+      let visible=0;
+      const name=block.querySelector("h3").textContent.toLowerCase();
+      for(const row of block.querySelectorAll(".memory-row")){
+        const hit=name.includes(term)||row.textContent.toLowerCase().includes(term);
+        row.style.display=hit?"":"none";
+        if(hit)visible++;
+      }
+      block.style.display=visible?"":"none";
+      count+=visible;
+    }
+    $("#matched-facts").textContent=term?count+" matching entries":"";
+  };
   for(const b of panel.querySelectorAll("[data-source]"))b.onclick=()=>edit(sources[+b.dataset.source]);
   on("#add-detail",()=>edit({kind:"Note",text:"My "}));
 }
@@ -287,12 +310,13 @@ function homePanels(){
     return '<button class="entry-line" data-id="'+esc(m.id)+'"><i class="badge '+esc(m.kind)+'">'+icon(icons[m.kind]||"Note")+'</i><span>'+esc(m.name||m.text.slice(0,100))+'<small>'+esc(m.kind+" · "+date)+'</small></span>'+icon("Arrow")+'</button>';
   }).join("");
   area.insertAdjacentHTML("beforeend",'<div class="shortcuts">'+
-    [["addtask","Bell","Set reminder"],["plan-today","Calendar","Today’s plan"],["latest","Memories","Memory centre"],["todo","Task","Open tasks"]].map(([id,k,text])=>'<button id="'+id+'">'+icon(k)+text+'</button>').join("")+
+    [["addtask","Bell","Set reminder"],["plan-today","Clock","Today’s plan"],["calendar-open","Calendar","Calendar"],["latest","Memories","Memory centre"],["todo","Task","Open tasks"]].map(([id,k,text])=>'<button id="'+id+'">'+icon(k)+text+'</button>').join("")+
     '</div><div class="overview"><section id="agenda"></section><section class="saved-list"><div class="row"><h3>Recently saved</h3><button class="link" data-page="Memories">View all '+icon("Arrow")+'</button></div>'+
     (lines||'<button class="nothing" id="empty-Memories">'+icon("Note")+'<span>No saved memories</span><b>Save a memory +</b></button>')+'</section></div>');
   drawAgenda();
   on("#latest",memoryCenter);
   if(!temporary)suggestions();
+  on("#calendar-open",()=>openCalendar());
   on("#plan-today",()=>ask("today"));
   on("#todo",()=>ask("Open tasks"));
   on("#addtask",()=>edit({kind:"Task",notify:true,lead:0,clock:""}));
@@ -300,6 +324,7 @@ function homePanels(){
   if($("#empty-Memories"))on("#empty-Memories",()=>$("#save").click());
 }
 function render() {
+  if(document.querySelector("[data-speaking]"))window.speechSynthesis?.cancel();
   initialize();
   refreshBell();
   for(const popup of document.querySelectorAll(".alert-group[data-task]")){
@@ -394,6 +419,8 @@ function render() {
     for(const id of links)fragment.append(nodes[id]);
   }
   sidebar.prepend(fragment);
+  nodes.Tasks.insertAdjacentHTML("afterend",'<button id="nav-calendar">'+icon("Calendar")+'Calendar</button>');
+  on("#nav-calendar",()=>openCalendar());
   if(page==="Dashboard"){
     dashboard(area,notes().map(m=>m.kind==="Task"?occurrence(m):m),historyList(),card,edit);
     const left=$(".columns section");
@@ -536,6 +563,26 @@ function render() {
         }
       };
       el.after(copy);
+      if(window.speechSynthesis && window.SpeechSynthesisUtterance){
+        const read=document.createElement("button");
+        read.className="copy";read.textContent="Read aloud";read.type="button";
+        read.onclick=()=>{
+          const stop=read.textContent==="Stop reading";
+          speechSynthesis.cancel();
+          document.querySelectorAll("[data-speaking]").forEach(b=>{delete b.dataset.speaking;b.textContent="Read aloud";});
+          if(stop)return;
+          const text=el.innerText;
+          const lang=/[અ-૿]/.test(text)?"gu":/[ऀ-ॿ]/.test(text)?"hi":"en";
+          const voice=speechSynthesis.getVoices().find(v=>v.localService&&v.lang.toLowerCase().startsWith(lang));
+          if(!voice)return toast("Install a local voice for this language in your device settings.");
+          const utterance=new SpeechSynthesisUtterance(text);
+          utterance.lang=voice.lang;utterance.voice=voice;
+          read.dataset.speaking="1";read.textContent="Stop reading";
+          utterance.onend=utterance.onerror=()=>{delete read.dataset.speaking;read.textContent="Read aloud";};
+          speechSynthesis.speak(utterance);
+        };
+        copy.after(read);
+      }
     });
   }
   const quick=[];
@@ -935,6 +982,19 @@ function edit(m, proposalIndex = null, request = null) {
       if (looksLikeKey(field.value)) return alert("Remove credentials first.");
       calendarFile(field.value, schedule(), itemId);
     });
+    googleButton(field,schedule);
+    const warning=document.createElement("small");
+    warning.className="overlap-note";
+    warning.setAttribute("role","status");
+    $(".schedule").after(warning);
+    function checkSlot(){
+      const day=$("#due").value,clock=$("#clock").value;
+      const conflict=day&&clock&&notes().find(t=>t.kind==="Task" && !t.done && t.id!==m.id && t.clock===clock && t.due && occurrence(t,day).due===day);
+      warning.textContent=conflict?"Also scheduled at this time: "+conflict.text.slice(0,70):"";
+      warning.hidden=!conflict;
+    }
+    for(const input of [$("#due"),$("#clock")])input.addEventListener("input",checkSlot);
+    checkSlot();
   }
   if (m.versions?.length) {
     const details = document.createElement("details");
@@ -1122,11 +1182,13 @@ async function ask(input) {
   if(follow && /^(cancel|stop|રદ|रद्द)$/i.test(q)){follow=null;render();return;}
   if(!focused && !follow && /^(?:open |show )?(?:my )?memory cent(?:er|re)$/i.test(q))return memoryCenter();
   const previous=chat?.messages||[];
-  const fresh=!focused && parseMessage(q);
+  const calendarRequest=!focused && !follow && calendarIntent(q);
+  if(calendarRequest)return openCalendar(...calendarRequest);
+  const fresh=!focused && (parseMessage(q)||eventDraft(q));
   if(fresh && !fresh.due && /^(?:about )?(it|that|this|the same)(?: again)?[.!]?$/i.test(fresh.text)){
     fresh.question="When should I remind you? Try tomorrow at 7 PM.";
   }
-  const reminder=fresh || (!focused && follow && parseMessage(q,new Date(),follow));
+  const reminder=fresh || (!focused && follow && (follow.event ? eventDraft(q,new Date(),follow) : parseMessage(q,new Date(),follow)));
   if(!fresh && reminder && follow?.contextText){
     reminder.text=follow.contextText;
     reminder.contextText=follow.contextText;
@@ -1147,8 +1209,8 @@ async function ask(input) {
   if(reminder){
     reminder.text=reminder.text.replace(/^about +/i,"");
     const request=fresh?q:follow.request+" · "+q;
-    if(reminder.question && (!follow || fresh || !follow.retried)){
-      follow={...reminder,request,retried:!!follow&&!fresh};
+    if(reminder.question && (!follow || fresh || (follow.round||0)<3)){
+      follow={...reminder,request,round:fresh?0:(follow.round||0)+1};
       $("#clarify")?.remove();
       $(".box").insertAdjacentHTML("beforebegin",'<section id="clarify"><div class="bubble user"></div><div class="bubble" role="status"></div><button class="link" id="manual">Choose manually</button> <button class="link" id="cancel-draft">Cancel</button></section>');
       $("#clarify .user").textContent=request;

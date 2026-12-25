@@ -1,7 +1,7 @@
 // Keep a working reload link even if a required module fails to download.
 const startup = document.querySelector("#startup");
 try {
-  const app = await import("./app.js?v=860");
+  const app = await import("./app.js?v=900");
   await app.workspaceReady;
   sessionStorage.removeItem("workspace-retry");
 } catch (error) {
