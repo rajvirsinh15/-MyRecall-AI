@@ -43,9 +43,13 @@ app.include_router(push.router)
 
 @app.get("/login")
 @app.get("/admin/login")
-@app.get("/admin")
 def portal():
     return FileResponse(ROOT / "web" / "portal.html")
+
+
+@app.get("/admin")
+def admin_console():
+    return FileResponse(ROOT / "web" / "admin.html")
 
 
 @app.exception_handler(RequestValidationError)

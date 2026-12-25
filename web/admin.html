@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#0d3431" />
+    <title>Admin console · MyRecall AI</title>
+    <link rel="icon" href="/192.png" />
+    <link rel="stylesheet" href="/admin.css?v=910" />
+    <script type="module" src="/js/admin.js?v=910"></script>
+  </head>
+  <body>
+    <aside>
+      <div class="brand">
+        <img src="/192.png" width="38" height="38" alt="" />MyRecall AI
+      </div>
+      <div class="eyebrow">Admin console</div>
+      <nav aria-label="Workspace">
+        <a href="#overview"><i data-icon="grid"></i>Overview</a>
+        <a href="#users"><i data-icon="people"></i>Users</a>
+        <a href="#feedback"
+          ><i data-icon="chat"></i>Feedback <b id="pending" hidden></b
+        ></a>
+        <a href="#activity"><i data-icon="clock"></i>Activity</a>
+        <a href="#system"><i data-icon="heart"></i>System</a>
+      </nav>
+      <div class="identity">
+        <i data-icon="shield"></i>
+        <div>Administrator<small>MyRecall · 9.1</small></div>
+        <button id="exit" aria-label="Sign out" title="Sign out">
+          <i data-icon="exit"></i><span>Sign out</span>
+        </button>
+      </div>
+    </aside>
+    <main>
+      <header>
+        <div>
+          <div id="date" class="eyebrow">MyRecall AI</div>
+          <h1>Workspace overview</h1>
+        </div>
+        <div class="tools">
+          <span id="updated">Connecting…</span>
+          <button
+            aria-label="Toggle dark mode"
+            title="Toggle dark mode"
+            id="theme"
+          >
+            <i data-icon="moon"></i>
+          </button>
+          <button id="refresh" aria-label="Refresh" class="primary">
+            <i data-icon="refresh"></i>Refresh
+          </button>
+        </div>
+      </header>
+      <div role="alert" id="error" hidden></div>
+      <noscript>Enable JavaScript to view the admin console.</noscript>
+      <div id="content" hidden>
+        <section class="metrics" aria-label="Workspace totals">
+          <a href="#users" data-filter="all"
+            ><i data-icon="people"></i>Total users<strong id="total"></strong
+          ></a>
+          <a href="#users" data-filter="active"
+            ><i data-icon="pulse"></i>Signed in<strong id="active"></strong
+          ></a>
+          <a href="#users" data-filter="suspended"
+            ><i data-icon="pause"></i>Suspended<strong id="suspended"></strong
+          ></a>
+          <div>
+            <i data-icon="spark"></i>AI requests · 24h<strong
+              id="requests"
+            ></strong>
+          </div>
+        </section>
+        <div class="panels">
+          <div class="column">
+            <section class="panel" id="users">
+              <h2>
+                <i data-icon="people"></i>Users <small id="count"></small>
+              </h2>
+              <div class="filters">
+                <label
+                  ><i data-icon="search"></i
+                  ><input
+                    id="search"
+                    aria-label="Search users"
+                    type="search"
+                    placeholder="Search username"
+                    autocomplete="off"
+                /></label>
+                <select id="filter" aria-label="Account status">
+                  <option value="all">All statuses</option>
+                  <option value="active">Signed in</option>
+                  <option value="offline">Offline</option>
+                  <option value="suspended">Suspended</option>
+                </select>
+              </div>
+              <div id="members"></div>
+              <div class="paging" hidden>
+                <button id="prev">Previous</button><span id="page"></span
+                ><button id="next">Next</button>
+              </div>
+            </section>
+            <section class="panel" id="feedback">
+              <h2>
+                <i data-icon="chat"></i>Feedback<select
+                  id="feedback-filter"
+                  aria-label="Feedback status"
+                >
+                  <option value="open">Open</option>
+                  <option value="resolved">Resolved</option>
+                  <option value="all">All feedback</option>
+                </select>
+              </h2>
+              <div class="feed" id="messages"></div>
+            </section>
+          </div>
+          <div class="column">
+            <section class="panel" id="system">
+              <h2><i data-icon="heart"></i>System status</h2>
+              <div id="health"></div>
+              <p class="note">
+                <i data-icon="shield"></i>Private chats, notes and files stay
+                outside this console.
+              </p>
+            </section>
+            <section class="panel" id="activity">
+              <h2><i data-icon="clock"></i>Recent activity</h2>
+              <div class="feed" id="events"></div>
+            </section>
+          </div>
+        </div>
+      </div>
+      <footer>
+        MyRecall AI · Admin console
+        <span>Times shown in <b id="zone"></b></span>
+      </footer>
+    </main>
+    <dialog aria-labelledby="confirm-title">
+      <h2 id="confirm-title"></h2>
+      <p id="reason"></p>
+      <form method="dialog">
+        <button value="cancel" autofocus>Cancel</button
+        ><button id="apply" value="yes">Confirm</button>
+      </form>
+    </dialog>
+    <div id="notice" role="status" hidden></div>
+  </body>
+</html>

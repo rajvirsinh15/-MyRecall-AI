@@ -254,96 +254,6 @@ function login(mode, mail, address = "", ticket = "") {
     }
   };
 }
-function row(where, title, detail, label, action, stop = false) {
-  const line = document.createElement("div");
-  line.className = "line";
-  const name = document.createElement("span");
-  name.textContent = title;
-  line.append(name);
-  const note = document.createElement("time");
-  note.textContent = detail;
-  line.append(note);
-  if (label) {
-    const btn = document.createElement("button");
-    btn.textContent = label;
-    if (stop) btn.className = "stop";
-    btn.onclick = async () => {
-      btn.disabled = true;
-      try {
-        await action();
-        await dashboard();
-      } catch (err) {
-        alert(err.message);
-      } finally {
-        btn.disabled = false;
-      }
-    };
-    line.append(btn);
-  }
-  $(where).append(line);
-}
-let adminTimer;
-async function dashboard() {
-  clearTimeout(adminTimer);
-  adminTimer = setTimeout(() => location.reload(), 60000);
-  const d = await api("admin/status");
-  root.innerHTML =
-    "<header>" +
-    logo +
-    '<div class="nav"><button id="refresh">Refresh</button><button id="exit">Sign out</button></div></header><div class="eyebrow">ADMIN CONSOLE</div><h1>Workspace overview</h1><p class="muted">Account activity on this server. Private conversations and files stay out of this view.</p><section class="stats"></section><section class="grid"><div class="panel"><h2>Users</h2><div id="members"></div></div><div class="panel"><h2>System health</h2><div id="health"></div></div><div class="panel"><h2>Feedback</h2><div class="log" id="feedback"></div></div><div class="panel"><h2>Recent activity</h2><div class="log" id="events"></div></div></section>';
-  for (const [key, value] of [
-    ["Total users", d.users.length],
-    ["Signed in", d.users.filter((u) => u.active).length],
-    ["Suspended", d.users.filter((u) => u.suspended).length],
-    ["AI requests · 24h", d.requests],
-  ])
-    $(".stats").insertAdjacentHTML(
-      "beforeend",
-      '<div class="panel">' + key + "<strong>" + value + "</strong></div>",
-    );
-  for (const [k, v] of [
-    ["PostgreSQL", "Connected"],
-    ["pgvector", d.vector],
-    ["Groq key", d.groq ? "Configured" : "Local only"],
-    ["Email verification", d.mail ? "On" : "Off"],
-  ])
-    row("#health", k, v);
-  for (const u of d.users)
-    row(
-      "#members",
-      u.username,
-      u.suspended ? "Suspended" : u.active ? "Signed in" : "Offline",
-      u.suspended ? "Reactivate" : "Suspend",
-      async () => {
-        if (
-          confirm(
-            (u.suspended ? "Reactivate " : "Suspend and sign out ") +
-              u.username +
-              "?",
-          )
-        )
-          await api("admin/state", { id: u.id, suspended: !u.suspended });
-      },
-      !u.suspended,
-    );
-  if (!d.users.length) $("#members").textContent = "No registered users yet.";
-  for (const m of d.messages)
-    row(
-      "#feedback",
-      m.message,
-      m.resolved ? "Resolved" : new Date(m.at).toLocaleDateString(),
-      m.resolved ? "" : "Resolve",
-      () => api("admin/resolve/" + m.id, {}),
-    );
-  if (!d.messages.length) $("#feedback").textContent = "No feedback yet.";
-  for (const e of d.events)
-    row("#events", e.event, new Date(e.at).toLocaleString());
-  $("#refresh").onclick = () => location.reload();
-  $("#exit").onclick = async () => {
-    await api("admin/logout", {});
-    location.replace("/admin/login");
-  };
-}
 window.addEventListener("pagehide", () => {
   const form = $("#access");
   if (!form) return;
@@ -361,7 +271,6 @@ try {
   publicSignup = config.publicSignup === true;
   if (!config.accounts)
     root.textContent = "Start python accounts.py to sign in.";
-  else if (location.pathname === "/admin") await dashboard();
   else login("login", config.mail);
 } catch (err) {
   root.textContent = err.message;
