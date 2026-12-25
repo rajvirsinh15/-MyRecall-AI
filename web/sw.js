@@ -1,7 +1,8 @@
-const cacheName = "myrecall-shell-v85";
+const cacheName = "myrecall-shell-v860";
 const files = [
   "/",
-  "/js/app.js?v=850",
+  "/js/boot.js?v=860",
+  "/js/app.js?v=860",
   "/js/daily.js",
   "/js/memory.js",
   "/js/planner.js",
@@ -10,7 +11,7 @@ const files = [
   "/js/focus.js",
   "/js/security.js",
   "/js/notifications.js",
-  "/js/reminders.js?v=410",
+  "/js/reminders.js?v=860",
   "/horizon.svg",
   "/js/workspace.js",
   "/js/replies.js",
@@ -37,7 +38,13 @@ const files = [
   "/ocr/eng.traineddata.gz",
 ];
 self.oninstall = (e) =>
-  e.waitUntil(caches.open(cacheName).then((c) => c.addAll(files)));
+  e.waitUntil((async () => {
+    const cache = await caches.open(cacheName);
+    // Large OCR and language-model downloads must not block push registration.
+    const core = files.filter(path => !path.startsWith("/ml/") && !path.startsWith("/ocr/"));
+    for(let i=0;i<core.length;i+=4) await cache.addAll(core.slice(i,i+4));
+    await self.skipWaiting();
+  })());
 self.onactivate = (e) =>
   e.waitUntil(
     caches
@@ -62,7 +69,13 @@ self.onfetch = (e) => {
     (u.pathname === "/" || files.includes(u.pathname + u.search))
   )
     e.respondWith(
-      fetch(e.request, { cache: "no-cache" }).catch(() =>
+      fetch(e.request, { cache: "no-cache" }).then(response=>{
+        if(response.ok && (u.pathname.startsWith("/ml/") || u.pathname.startsWith("/ocr/"))){
+          const copy=response.clone();
+          caches.open(cacheName).then(cache=>cache.put(e.request,copy)).catch(()=>{});
+        }
+        return response;
+      }).catch(() =>
         caches.match(u.pathname === "/" ? "/" : u.pathname + u.search, {
           cacheName,
         }),

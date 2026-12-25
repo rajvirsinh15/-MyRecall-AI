@@ -65,9 +65,23 @@ export function dayPlan(tasks,language="en") {
     list.map(t=>(t.clock||"")+" · "+t.text.slice(0,120)).join("\n");
 }
 
+export function permissionHelp(){
+  if (/Android/i.test(navigator.userAgent)) return "In Chrome, tap the site controls beside the address → Permissions → Notifications → Allow. Also check Android Settings → Apps → Chrome → Notifications. Then reopen MyRecall.";
+  return "Open site settings beside the address, allow notifications and reload. Check your system notification settings too.";
+}
 export async function pushSettings(modal,toast) {
   if(!account) return toast("Sign in on the HTTPS account site to enable closed-app push.");
-  if(!window.isSecureContext || !("PushManager" in window) || !("Notification" in window))
+  if(window.Notification?.permission==="denied"){
+    modal("Notifications blocked",'<p id="blocked-help"></p><p>In-app reminders still work while this page is open. For phone push, return here after allowing notifications.</p><button type="button" id="permission-recheck" class="primary">Check again</button>');
+    document.getElementById("blocked-help").textContent=permissionHelp();
+    document.getElementById("permission-recheck").onclick=()=>{
+      if(Notification.permission==="denied") return toast("Notifications are still blocked.");
+      document.querySelector("dialog").close();
+      pushSettings(modal,toast);
+    };
+    return;
+  }
+  if(!navigator.serviceWorker || !window.isSecureContext || !("PushManager" in window) || !("Notification" in window))
     return toast("Use HTTPS. On iPhone, add MyRecall to your Home Screen and open it there.");
   try {
     const info=await api("push/settings");
@@ -94,12 +108,16 @@ export async function pushSettings(modal,toast) {
     el("enable").onclick=async()=>{
       if(!el("morning").reportValidity())return;
       try {
+        if(Notification.permission!=="granted" && await Notification.requestPermission()!=="granted"){
+          el("device-state").textContent=permissionHelp();
+          return;
+        }
         const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:info.key});
         await api("push/enable",{...sub.toJSON(),zone:Intl.DateTimeFormat().resolvedOptions().timeZone,
           morning:el("morning").value,preview:el("brief").checked});
         document.querySelector("dialog").close();
         toast("Device alerts enabled. Select Phone push when saving a task.");
-      } catch(e){alert(e.message+" Check notification permissions. On iPhone open the installed Home Screen app.");}
+      } catch(e){el("device-state").textContent=Notification.permission==="denied"?permissionHelp():e.message;}
     };
   } catch(e){toast(e.message);}
 }

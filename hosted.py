@@ -50,4 +50,4 @@ if __name__ == "__main__":
     configure()
     reminders.start()
     uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT","10000")),
-                access_log=False, proxy_headers=False, limit_concurrency=8)
+                access_log=False, proxy_headers=False, limit_concurrency=128, timeout_keep_alive=2)

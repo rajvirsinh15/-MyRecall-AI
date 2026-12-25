@@ -1,6 +1,6 @@
 """FastAPI entry point for local PostgreSQL accounts."""
 
-import json, urllib.error
+import asyncio, json, urllib.error
 from fastapi import FastAPI, Request, Depends
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -12,7 +12,25 @@ from .server import ROOT
 from . import runtime
 from sqlalchemy import text
 
+class BoundWrites:
+    """Limit memory-heavy requests separately from static assets and keepalives."""
+    def __init__(self, app):
+        self.app = app
+        self.slots = asyncio.Semaphore(4)
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope["method"] in ("GET", "HEAD"):
+            return await self.app(scope, receive, send)
+        if self.slots.locked():
+            busy = JSONResponse({"error":"Server busy. Please try again shortly."}, 503,
+                                headers={"Retry-After":"3"})
+            return await busy(scope, receive, send)
+        async with self.slots:
+            await self.app(scope, receive, send)
+
+
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+app.add_middleware(BoundWrites)
 app.include_router(accounts.router)
 from . import security, mail_codes
 from fastapi.responses import FileResponse

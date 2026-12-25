@@ -9,7 +9,7 @@ import { chooseFiles, passages } from "./focus.js";
 let scopeIds = [];
 import { notifications } from "./notifications.js";
 import { securityPanel } from "./security.js";
-import { taskFields, schedule, watchTasks } from "./reminders.js?v=410";
+import { taskFields, schedule, watchTasks } from "./reminders.js?v=860";
 import { setupProfile, dashboard, timeline, finder } from "./views.js";
 import { api, account, signIn, saveAccount, browserItems } from "./workspace.js";
 import { formatReply } from "./replies.js";
@@ -131,7 +131,7 @@ let ready = false;
 function initialize() {
   if (ready) return;
   ready = true;
-  $(".brand small").textContent = "8.5";
+  $(".brand small").textContent = "8.6";
   refreshBell=inbox(account?.owner||"browser",notes,{modal,edit,settings:()=>pushSettings(modal,toast)});
   let lastMinute=Math.floor(Date.now()/60000);
   function tick(){
@@ -863,7 +863,7 @@ function edit(m, proposalIndex = null, request = null) {
       esc(m.text || "") +
       "</textarea>" +
       (task
-        ? '<div class="schedule"><label>Due date<input id="due" type="date"></label><label>Local time<input id="clock" type="time" required></label></div><label>Remind me<select id="lead"></select></label><label class="check"><input type="checkbox" id="notify">Browser notification</label><small id="permission"></small><button class="link" type="button" id="calendar">Download calendar file (.ics)</button><small>Import separately into your calendar. Changes here will not sync.</small>'
+        ? '<div class="schedule"><label>Due date<input id="due" type="date"></label><label>Local time<input id="clock" type="time" required></label></div><label>Remind me<select id="lead"></select></label><label class="check"><input type="checkbox" id="notify">Alert while MyRecall is open</label><small id="permission"></small><button class="link" type="button" id="calendar">Download calendar file (.ics)</button><small>Import separately into your calendar. Changes here will not sync.</small>'
         : "") +
       '<div class="row">' +
       (m.id
@@ -992,11 +992,6 @@ function edit(m, proposalIndex = null, request = null) {
         const at = Date.parse(f.due+"T"+f.clock) - f.lead*60000;
         if (!Number.isFinite(at) || at <= Date.now()) return alert("Choose a future alert time or shorten the reminder interval.");
       }
-      if (f.notify && window.Notification?.permission==="default") {
-        try { await Notification.requestPermission(); } catch {}
-      }
-      if (f.notify && window.Notification?.permission!=="granted" &&
-          !confirm("Browser notifications are unavailable. Save with in-app alerts while MyRecall is open?")) return;
     }
     if (looksLikeKey(value)) return alert("Remove the API key before saving.");
     if (
@@ -1086,7 +1081,7 @@ function edit(m, proposalIndex = null, request = null) {
     )
       render();
     else go(task ? "Tasks" : "Chat");
-    toast(account ? "Saved to your account" : "Saved on this device");
+    toast(task && saved.notify && window.Notification?.permission!=="granted" ? "Saved. Keep MyRecall open for in-app alerts." : account ? "Saved to your account" : "Saved on this device");
   };
 }
 function sourceCard(m, i) {
@@ -1587,14 +1582,15 @@ function openBrowser() {
 }
 async function start() {
   const config = await fetch("/config", { cache: "no-store" })
-    .then((r) => r.json())
-    .catch(() => null);
+    .then((r) => { if (!r.ok) throw Error("Settings unavailable"); return r.json(); });
   connected = !!config?.connected;
   if (config)
     localStorage.setItem("workspace", config.accounts ? "account" : "browser");
   if (config?.accounts) {
-    const channel = new BroadcastChannel("myrecall-auth");
-    channel.onmessage = () => location.reload();
+    if ("BroadcastChannel" in window) {
+      const channel = new BroadcastChannel("myrecall-auth");
+      channel.onmessage = () => location.reload();
+    }
     const data = await signIn();
     if (data !== null) {
       items = data;
@@ -1619,8 +1615,6 @@ async function start() {
     throw Error("Account server unavailable.");
   } else openBrowser();
 }
-start().catch(() =>
-  alert("Could not open the workspace. Check the server and refresh."),
-);
+export const workspaceReady = start();
 if ("serviceWorker" in navigator)
-  navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" });
+  navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => {});

@@ -1,4 +1,4 @@
-import {occurrence} from "./assistant.js";
+import {occurrence,permissionHelp} from "./assistant.js";
 import {localDay} from "./daily.js";
 import { details } from "./daily.js";
 import { api, account } from "./workspace.js";
@@ -29,12 +29,15 @@ export function taskFields(m, download) {
       "beforebegin",
       '<label class="check"><input type="checkbox" id="laptop-alert">Windows laptop alert</label><label class="check"><input type="checkbox" id="email-alert">Email reminder</label><small id="delivery-hint">Checking notification settings…</small>',
     );
-    $("#calendar").insertAdjacentHTML("beforebegin",'<label class="check"><input type="checkbox" id="push-alert">Phone push · even when closed</label><small id="push-note">Enable this device in Phone &amp; morning alerts first.</small>');
+    $("#calendar").insertAdjacentHTML("beforebegin",'<label class="check"><input type="checkbox" id="push-alert">Phone push · subscribed devices</label><small id="push-note">Enable this device in Phone &amp; morning alerts first.</small>');
     const push=$("#push-alert");
     push.checked=!!m.pushAlert;
+    if(window.Notification?.permission==="denied"){
+      $("#push-note").textContent="Blocked here. Phone push can only reach other enabled devices.";
+    }
     push.onchange=()=>{if(push.checked)notify.checked=false;explain();};
     api("push/settings").then(async info=>{
-      if(!push.isConnected || !info.endpoint || !navigator.serviceWorker) return;
+      if(window.Notification?.permission!=="granted" || !push.isConnected || !info.endpoint || !navigator.serviceWorker) return;
       const reg=await navigator.serviceWorker.ready;
       const sub=await reg.pushManager?.getSubscription();
       if(!push.isConnected || sub?.endpoint!==info.endpoint)return;
@@ -52,6 +55,7 @@ export function taskFields(m, download) {
     api("reminders/status")
       .then((info) => {
         if (!hint.isConnected || info.owner !== account.owner) return;
+        laptop.closest("label").hidden = !info.laptop && !laptop.checked;
         laptop.disabled = !info.laptop && !laptop.checked;
         email.disabled = !(info.mail && info.email) && !email.checked;
         hint.textContent =
@@ -60,39 +64,29 @@ export function taskFields(m, download) {
             : "Enable email in Settings & backup → Notifications.") +
           (info.laptop
             ? " Windows alerts appear on the server desktop."
-            : " Windows alerts require the Windows server.") +
-          " Keep the account server running.";
+            : "");
       })
       .catch(() => (hint.textContent = "Notification settings unavailable."));
   }
+  const allow=document.createElement("button");
+  allow.type="button";
+  allow.className="link";
+  allow.textContent="Allow browser notifications";
+  state.after(allow);
   const explain = () => {
-    state.textContent = !notify.checked
-      ? "Browser notifications require an open tab."
-      : !("Notification" in window)
-        ? "Notifications unavailable. Use the calendar file."
-        : Notification.permission === "denied"
-          ? "Blocked. Allow notifications in site settings or use your calendar."
-          : Notification.permission === "granted"
-            ? "Allowed. Keep MyRecall open."
-            : "Your browser will ask for permission when you save.";
-    due.required = !!(
-      notify.checked || $("#push-alert")?.checked ||
-      $("#laptop-alert")?.checked ||
-      $("#email-alert")?.checked
-    );
+    const permission=window.Notification?.permission;
+    allow.hidden=!notify.checked || permission!=="default";
+    state.textContent=!notify.checked ? "Turn on for in-app alerts." :
+      permission==="granted" ? "Browser and in-app alerts are on. Keep this tab open." :
+      "In-app alerts only. Keep MyRecall open."+(permission==="denied" ? " "+permissionHelp() : "");
+    due.required=!!(notify.checked || $("#push-alert")?.checked ||
+      $("#laptop-alert")?.checked || $("#email-alert")?.checked);
   };
-  notify.onchange = async () => {
-    if (
-      notify.checked &&
-      "Notification" in window &&
-      Notification.permission === "default"
-    ) {
-      try {
-        await Notification.requestPermission();
-      } catch {}
-    }
-    explain();
+  allow.onclick=async()=>{
+    try {await Notification.requestPermission();} catch {}
+    if(state.isConnected) explain();
   };
+  notify.onchange=explain;
   explain();
   $("#calendar").onclick = download;
 }

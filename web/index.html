@@ -37,7 +37,9 @@
         ><button id="inbox" title="Notifications" aria-label="Notifications"></button><button id="theme" aria-label="Change theme"></button
         ><button id="status"></button>
       </header>
-      <article></article>
+      <article><div id="startup" role="status" style="padding:2rem;text-align:center">
+      <p>Opening your workspace…</p><a href="/">Reload</a> · <a href="/login">Sign in</a>
+    </div></article>
     </main>
     <div id="dock" role="navigation" aria-label="Quick navigation"></div>
     <dialog>
@@ -57,6 +59,6 @@
       accept=".txt,.md,.csv,.pdf,.docx,.pptx,.xlsx,.jpg,.jpeg,.png,.webp,.webm,.mp3,.wav,.m4a"
     />
     <script src="ocr/tesseract.min.js"></script>
-    <script type="module" src="js/app.js?v=850"></script>
+    <script type="module" src="js/boot.js?v=860"></script>
   </body>
 </html>
